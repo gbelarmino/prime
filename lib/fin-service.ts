@@ -37,6 +37,13 @@ import {
   getFinContasPagarUrl,
   getFinContaPagarCancelarUrl,
   getFinContaPagarBaixaUrl,
+  getFinExtratoCategLotesUrl,
+  getFinExtratoCategLoteByIdUrl,
+  getFinExtratoCategLoteConfirmarUrl,
+  getFinExtratoCategLinhaUrl,
+  getFinExtratoCategLinhaReclassificarUrl,
+  getFinExtratoCategRegrasUrl,
+  getFinExtratoCategRegraByIdUrl,
   getFinConciliacaoExtratoUrl,
   getFinConciliacaoFecharUrl,
   getFinConciliacaoMatchingUrl,
@@ -872,6 +879,7 @@ export interface PlanoConta {
   natureza: PlanoContaNatureza | string;
   contaPaiId?: string | null;
   codigoPai?: string | null;
+  nomePai?: string | null;
   analitica: boolean;
   ativo: boolean;
 }
@@ -881,6 +889,58 @@ export interface PlanoContaCreatePayload {
   nome: string;
   contaPaiId: string;
   analitica?: boolean;
+}
+
+export type ExtratoCategLinhaStatus = "SUGERIDA" | "PENDENTE" | "IGNORAR" | "LANCADA";
+export type ExtratoCategLoteStatus = "ABERTO" | "CONFIRMADO" | "CANCELADO";
+
+export interface ExtratoCategLinha {
+  id: string;
+  dataMovimento: string;
+  valor: number;
+  historico: string;
+  status: ExtratoCategLinhaStatus | string;
+  contaDespesaId?: string | null;
+  contaDespesaCodigo?: string | null;
+  contaDespesaNome?: string | null;
+  contaDespesaNomePai?: string | null;
+  sugestaoAuto: boolean;
+  lancamentoId?: string | null;
+  motivoIgnorar?: string | null;
+  ordem: number;
+}
+
+export interface ExtratoCategLote {
+  id: string;
+  nomeArquivo: string;
+  formato: string;
+  contaBancoId: string;
+  contaBancoCodigo?: string | null;
+  status: ExtratoCategLoteStatus | string;
+  quantidadeLinhas: number;
+  quantidadeSugeridas: number;
+  quantidadePendentes: number;
+  quantidadeIgnorar: number;
+  quantidadeLancadas: number;
+  valorTotalDebito: number;
+  periodoInicio?: string | null;
+  periodoFim?: string | null;
+  cadastroEm: string;
+  confirmacaoEm?: string | null;
+  linhas: ExtratoCategLinha[];
+}
+
+export interface ExtratoCategRegra {
+  id: string;
+  tenantId?: number | null;
+  padrao: string;
+  acao: "CONTABILIZAR" | "IGNORAR" | string;
+  contaDespesaId?: string | null;
+  contaDespesaCodigo?: string | null;
+  contaDespesaNome?: string | null;
+  prioridade: number;
+  ativo: boolean;
+  cadastroEm: string;
 }
 
 export interface Fornecedor {
@@ -2003,6 +2063,89 @@ export const finService = {
       body: JSON.stringify(payload),
     });
     return parseJson(res);
+  },
+
+  async listExtratoCategLotes(options?: FinFetchOptions): Promise<ExtratoCategLote[]> {
+    const res = await apiFetch(getFinExtratoCategLotesUrl(), {
+      skipLoading: options?.skipLoading,
+    });
+    return parseJson(res);
+  },
+
+  async getExtratoCategLote(id: string, options?: FinFetchOptions): Promise<ExtratoCategLote> {
+    const res = await apiFetch(getFinExtratoCategLoteByIdUrl(id), {
+      skipLoading: options?.skipLoading,
+    });
+    return parseJson(res);
+  },
+
+  async importarExtratoCateg(file: File): Promise<ExtratoCategLote> {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await apiFetch(getFinExtratoCategLotesUrl(), {
+      method: "POST",
+      body: fd,
+    });
+    return parseJson(res);
+  },
+
+  async confirmarExtratoCategLote(id: string): Promise<ExtratoCategLote> {
+    const res = await apiFetch(getFinExtratoCategLoteConfirmarUrl(id), { method: "POST" });
+    return parseJson(res);
+  },
+
+  async atualizarExtratoCategLinha(
+    id: string,
+    payload: {
+      status?: string | null;
+      contaDespesaId?: string | null;
+      motivoIgnorar?: string | null;
+    },
+  ): Promise<ExtratoCategLinha> {
+    const res = await apiFetch(getFinExtratoCategLinhaUrl(id), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return parseJson(res);
+  },
+
+  async reclassificarExtratoCategLinha(
+    id: string,
+    contaDespesaId: string,
+  ): Promise<ExtratoCategLinha> {
+    const res = await apiFetch(getFinExtratoCategLinhaReclassificarUrl(id), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contaDespesaId }),
+    });
+    return parseJson(res);
+  },
+
+  async listExtratoCategRegras(options?: FinFetchOptions): Promise<ExtratoCategRegra[]> {
+    const res = await apiFetch(getFinExtratoCategRegrasUrl(), {
+      skipLoading: options?.skipLoading,
+    });
+    return parseJson(res);
+  },
+
+  async createExtratoCategRegra(payload: {
+    padrao: string;
+    acao: string;
+    contaDespesaId?: string | null;
+    prioridade: number;
+    ativo?: boolean;
+  }): Promise<ExtratoCategRegra> {
+    const res = await apiFetch(getFinExtratoCategRegrasUrl(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return parseJson(res);
+  },
+
+  async deleteExtratoCategRegra(id: string): Promise<void> {
+    await apiFetch(getFinExtratoCategRegraByIdUrl(id), { method: "DELETE" });
   },
 
   async listPlanoContas(

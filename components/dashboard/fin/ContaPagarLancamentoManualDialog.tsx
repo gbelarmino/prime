@@ -48,6 +48,13 @@ function parseIsoDate(iso: string): Date {
   return new Date(y, m - 1, d);
 }
 
+function labelDespesa(d: PlanoConta) {
+  const pai = d.nomePai?.trim();
+  return pai
+    ? `${d.codigo} — ${d.nome} · ${pai}`
+    : `${d.codigo} — ${d.nome}`;
+}
+
 type Props = {
   visible: boolean;
   onHide: () => void;
@@ -210,7 +217,7 @@ export function ContaPagarLancamentoManualDialog({
           <Dropdown
             value={contaDespesaId}
             options={despesas.map((d) => ({
-              label: `${d.codigo} — ${d.nome}`,
+              label: labelDespesa(d),
               value: d.id,
             }))}
             onChange={(e) => setContaDespesaId(e.value)}

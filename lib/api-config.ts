@@ -33,6 +33,7 @@ const API_PATHS = {
   finPlanoContas: "/api/fin/plano-contas",
   finFornecedores: "/api/fin/fornecedores",
   finContasPagar: "/api/fin/contas-pagar",
+  finExtratoCategorizacao: "/api/fin/extrato-categorizacao",
   finConciliacao: "/api/fin/conciliacao",
   finUnicredWebhookConciliacao: "/api/fin/unicred-webhooks/conciliacao",
   finIndicesIpca: "/api/fin/indices/ipca",
@@ -1724,6 +1725,45 @@ export function getFinContaPagarCancelarUrl(id: string): string {
 export function getFinContaPagarBaixaUrl(parcelaId: string): string {
   const base = getFinContasPagarUrl();
   return base ? `${base}/parcelas/${parcelaId}/baixas` : "";
+}
+
+export function getFinExtratoCategorizacaoUrl(): string {
+  return withBase(getApiBaseUrl(), API_PATHS.finExtratoCategorizacao);
+}
+
+export function getFinExtratoCategLotesUrl(): string {
+  const base = getFinExtratoCategorizacaoUrl();
+  return base ? `${base}/lotes` : "";
+}
+
+export function getFinExtratoCategLoteByIdUrl(id: string): string {
+  const base = getFinExtratoCategLotesUrl();
+  return base ? `${base}/${id}` : "";
+}
+
+export function getFinExtratoCategLoteConfirmarUrl(id: string): string {
+  const base = getFinExtratoCategLoteByIdUrl(id);
+  return base ? `${base}/confirmar` : "";
+}
+
+export function getFinExtratoCategLinhaUrl(id: string): string {
+  const base = getFinExtratoCategorizacaoUrl();
+  return base ? `${base}/linhas/${id}` : "";
+}
+
+export function getFinExtratoCategLinhaReclassificarUrl(id: string): string {
+  const base = getFinExtratoCategLinhaUrl(id);
+  return base ? `${base}/reclassificar` : "";
+}
+
+export function getFinExtratoCategRegrasUrl(): string {
+  const base = getFinExtratoCategorizacaoUrl();
+  return base ? `${base}/regras` : "";
+}
+
+export function getFinExtratoCategRegraByIdUrl(id: string): string {
+  const base = getFinExtratoCategRegrasUrl();
+  return base ? `${base}/${id}` : "";
 }
 
 export function getFinPlanoContasUrl(): string {

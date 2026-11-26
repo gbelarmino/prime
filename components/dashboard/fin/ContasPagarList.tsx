@@ -96,6 +96,14 @@ function todayIso() {
   return toIsoDate(new Date());
 }
 
+/** Ex.: "4.2.01 — Telefone · Despesas Operacionais" */
+function labelDespesa(d: PlanoConta) {
+  const pai = d.nomePai?.trim();
+  return pai
+    ? `${d.codigo} — ${d.nome} · ${pai}`
+    : `${d.codigo} — ${d.nome}`;
+}
+
 export function ContasPagarList() {
   const router = useRouter();
   const [page, setPage] = useState(0);
@@ -426,7 +434,7 @@ export function ContasPagarList() {
             <Dropdown
               value={form.contaDespesaId}
               options={despesas.map((d) => ({
-                label: `${d.codigo} — ${d.nome}`,
+                label: labelDespesa(d),
                 value: d.id,
               }))}
               onChange={(e) => setForm((x) => ({ ...x, contaDespesaId: e.value }))}
