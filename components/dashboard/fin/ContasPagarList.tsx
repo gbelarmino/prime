@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DataTable, type DataTablePageEvent } from "primereact/datatable";
 import { Column } from "primereact/column";
-import { Dialog } from "primereact/dialog";
 import { InputText } from "primereact/inputtext";
 import { Dropdown } from "primereact/dropdown";
 import { toast } from "sonner";
@@ -20,6 +19,13 @@ import {
   dashboardStatusBadge,
 } from "@/lib/dashboard-datatable";
 import { DashboardDataTableShell } from "@/components/dashboard/DashboardDataTableShell";
+import { DashboardDialog } from "@/components/dashboard/DashboardDialog";
+import { dashboardDialogPt } from "@/lib/dashboard-dialog";
+import {
+  DashboardCalendar,
+  DASHBOARD_CALENDAR_INPUT_CLASS,
+  DASHBOARD_FORM_INPUT_CLASS,
+} from "@/lib/dashboard-calendar";
 import {
   finService,
   type ContaPagar,
@@ -33,6 +39,27 @@ import { ContaPagarLancamentoManualDialog } from "@/components/dashboard/fin/Con
 
 const PAGE_SIZE = 20;
 const TABLE_PT = dashboardDataTablePt({ density: "default" });
+const FILTER_LABEL_CLASS =
+  "text-[10px] font-bold uppercase tracking-[0.2em] text-white/35";
+const FORM_LABEL_CLASS =
+  "text-[10px] font-bold uppercase tracking-[0.2em] text-white/35";
+const FORM_INPUT_CLASS = DASHBOARD_FORM_INPUT_CLASS;
+
+const DIALOG_PT = dashboardDialogPt({
+  header: {
+    className:
+      "border-b border-white/[0.06] bg-transparent px-6 py-5 font-[family-name:var(--font-playfair)] text-xl font-semibold text-white",
+  },
+  content: { className: "bg-transparent overflow-visible px-6 py-6" },
+  footer: { className: "border-t border-white/[0.06] bg-transparent px-6 py-5" },
+});
+
+const DROPDOWN_PT = {
+  input: { className: FORM_INPUT_CLASS },
+  panel: { className: "border-white/10 bg-[#071C33] shadow-2xl" },
+  item: { className: "text-white/90" },
+};
+
 const STATUS_TONES: Record<string, string> = {
   ABERTA: "border-amber-500/25 bg-amber-500/15 text-amber-300",
   PARCIAL: "border-sky-500/25 bg-sky-500/15 text-sky-300",
@@ -40,9 +67,33 @@ const STATUS_TONES: Record<string, string> = {
   CANCELADA: "border-rose-500/25 bg-rose-500/15 text-rose-300",
 };
 
+const STATUS_OPTIONS = [
+  { label: "Todas", value: null },
+  { label: "Aberta", value: "ABERTA" },
+  { label: "Parcial", value: "PARCIAL" },
+  { label: "Paga", value: "PAGA" },
+  { label: "Cancelada", value: "CANCELADA" },
+];
+
 function money(v: number | null | undefined) {
   if (v == null) return "—";
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function toIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function parseIsoDate(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function todayIso() {
+  return toIsoDate(new Date());
 }
 
 export function ContasPagarList() {
@@ -64,11 +115,11 @@ export function ContasPagarList() {
     fornecedorId: "",
     numeroDocumento: "",
     historico: "",
-    emissao: new Date().toISOString().slice(0, 10),
-    competencia: new Date().toISOString().slice(0, 10),
+    emissao: todayIso(),
+    competencia: todayIso(),
     valorTotal: "",
     contaDespesaId: "",
-    vencimento: new Date().toISOString().slice(0, 10),
+    vencimento: todayIso(),
   });
 
   const load = useCallback(
@@ -108,11 +159,17 @@ export function ContasPagarList() {
       ]);
       setFornecedores(f);
       setDespesas(d);
-      setForm((prev) => ({
-        ...prev,
+      const hoje = todayIso();
+      setForm({
         fornecedorId: f[0]?.id ?? "",
+        numeroDocumento: "",
+        historico: "",
+        emissao: hoje,
+        competencia: hoje,
+        valorTotal: "",
         contaDespesaId: d.find((x) => x.codigo === "4.2.01")?.id ?? d[0]?.id ?? "",
-      }));
+        vencimento: hoje,
+      });
       setCreateOpen(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro ao preparar cadastro.");
@@ -148,60 +205,99 @@ export function ContasPagarList() {
     }
   };
 
+  const from = total === 0 ? 0 : page * PAGE_SIZE + 1;
+  const to = Math.min((page + 1) * PAGE_SIZE, total);
+
   return (
-    <div className="flex flex-col gap-4 px-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[220px] flex-1">
-          <Search className={DASHBOARD_SEARCH_ICON_COMPACT_CLASS} size={14} />
-          <InputText
-            value={busca}
-            onChange={(e) => {
-              setPage(0);
-              setBusca(e.target.value);
-            }}
-            placeholder="Buscar histórico ou documento"
-            className={DASHBOARD_SEARCH_INPUT_COMPACT_CLASS}
-          />
+    <div className="flex flex-col gap-5 px-4">
+      <div className="flex flex-col gap-4 rounded-[2rem] border border-white/10 bg-white/[0.03] p-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <p className="text-sm text-white/40">
+            <span className="font-bold text-white">{total}</span> contas a pagar
+            {total > 0 ? (
+              <span className="text-white/30">
+                {" "}
+                · a mostrar {from}–{to}
+              </span>
+            ) : null}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void load(true)}
+              disabled={refreshing}
+              className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white/70 transition-all hover:bg-white/10 disabled:pointer-events-none disabled:opacity-50 md:self-auto"
+            >
+              <RefreshCw size={14} className={cn("shrink-0", refreshing && "animate-spin")} />
+              Atualizar
+            </button>
+            <button
+              type="button"
+              onClick={() => setManualOpen(true)}
+              className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white/70 transition-all hover:bg-white/10 md:self-auto"
+            >
+              Lançamento manual
+            </button>
+            <button
+              type="button"
+              onClick={() => void openCreate()}
+              className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-blue-600 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white shadow-lg shadow-blue-900/30 transition hover:bg-blue-500 md:self-auto"
+            >
+              <Plus size={14} />
+              Nova
+            </button>
+          </div>
         </div>
-        <Dropdown
-          value={status}
-          options={[
-            { label: "Todas", value: null },
-            { label: "Aberta", value: "ABERTA" },
-            { label: "Parcial", value: "PARCIAL" },
-            { label: "Paga", value: "PAGA" },
-            { label: "Cancelada", value: "CANCELADA" },
-          ]}
-          onChange={(e) => {
-            setPage(0);
-            setStatus(e.value);
-          }}
-          placeholder="Status"
-          className="min-w-[9rem]"
-        />
-        <button
-          type="button"
-          onClick={() => void load(true)}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold uppercase tracking-widest text-white/70 transition hover:bg-white/10"
-        >
-          <RefreshCw size={14} className={cn(refreshing && "animate-spin")} />
-          Atualizar
-        </button>
-        <button
-          type="button"
-          onClick={() => setManualOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold uppercase tracking-widest text-white/70 transition hover:bg-white/10"
-        >
-          Lançamento manual
-        </button>
-        <button
-          type="button"
-          onClick={() => void openCreate()}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold uppercase tracking-widest text-white transition hover:bg-blue-500"
-        >
-          <Plus size={14} />
-          Nova
-        </button>
+
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="relative min-w-[220px] flex-1">
+            <label
+              htmlFor="cp-busca"
+              className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.2em] text-white/35"
+            >
+              Busca
+            </label>
+            <div className="relative w-full">
+              <Search className={DASHBOARD_SEARCH_ICON_COMPACT_CLASS} size={16} />
+              <InputText
+                id="cp-busca"
+                value={busca}
+                onChange={(e) => {
+                  setPage(0);
+                  setBusca(e.target.value);
+                }}
+                placeholder="Histórico ou documento…"
+                className={DASHBOARD_SEARCH_INPUT_COMPACT_CLASS}
+                pt={{ root: { className: "w-full" } }}
+              />
+            </div>
+          </div>
+
+          <div className="flex min-w-[10rem] flex-col gap-1.5">
+            <label htmlFor="cp-status" className={FILTER_LABEL_CLASS}>
+              Status
+            </label>
+            <Dropdown
+              inputId="cp-status"
+              value={status}
+              options={STATUS_OPTIONS}
+              onChange={(e) => {
+                setPage(0);
+                setStatus(e.value);
+              }}
+              placeholder="Status"
+              className="w-full"
+              pt={{
+                input: {
+                  className:
+                    "w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2.5 text-xs text-white",
+                },
+                panel: { className: "border-white/10 bg-[#071C33] shadow-2xl" },
+                item: { className: "text-white/90" },
+              }}
+            />
+          </div>
+        </div>
       </div>
 
       <DashboardDataTableShell>
@@ -254,49 +350,79 @@ export function ContasPagarList() {
           />
         </DataTable>
       </DashboardDataTableShell>
-      <p className="text-xs text-white/30">
-        {total === 0
-          ? "0 registros"
-          : `${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, total)} de ${total}`}
-      </p>
 
-      <Dialog
+      <DashboardDialog
         header="Nova conta a pagar"
         visible={createOpen}
-        onHide={() => setCreateOpen(false)}
-        style={{ width: "32rem" }}
+        onHide={() => !saving && setCreateOpen(false)}
+        className="w-full max-w-lg border border-white/10 bg-[#071C33] shadow-2xl"
+        pt={DIALOG_PT}
         modal
-        dismissableMask
+        draggable={false}
+        footer={
+          <div className="flex justify-end gap-3">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setCreateOpen(false)}
+              className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-white/60 transition hover:border-white/15 hover:bg-white/[0.08] hover:text-white/90 disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void save()}
+              className="inline-flex items-center justify-center rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold uppercase tracking-widest text-white shadow-lg shadow-blue-900/30 transition hover:bg-blue-500 disabled:pointer-events-none disabled:opacity-50"
+            >
+              {saving ? "A gravar…" : "Criar"}
+            </button>
+          </div>
+        }
       >
-        <div className="flex flex-col gap-3 pt-2">
-          <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">
-            Fornecedor
+        <p className="mb-5 text-sm leading-relaxed text-white/45">
+          Lança a obrigação com uma parcela, débito na despesa e crédito em Contas a pagar.
+        </p>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="flex flex-col gap-2 sm:col-span-2">
+            <label className={FORM_LABEL_CLASS}>Fornecedor</label>
             <Dropdown
               value={form.fornecedorId}
               options={fornecedores.map((f) => ({ label: f.nome, value: f.id }))}
               onChange={(e) => setForm((x) => ({ ...x, fornecedorId: e.value }))}
-              className="mt-1 w-full"
+              className="w-full"
               placeholder="Selecione"
+              filter
+              disabled={saving}
+              pt={DROPDOWN_PT}
             />
-          </label>
-          <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">
-            Documento
+          </div>
+
+          <div className="flex flex-col gap-2 sm:col-span-2">
+            <label className={FORM_LABEL_CLASS}>Documento</label>
             <InputText
               value={form.numeroDocumento}
               onChange={(e) => setForm((x) => ({ ...x, numeroDocumento: e.target.value }))}
-              className="mt-1 w-full"
+              className={FORM_INPUT_CLASS}
+              placeholder="Nº da nota ou fatura"
+              disabled={saving}
             />
-          </label>
-          <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">
-            Histórico
+          </div>
+
+          <div className="flex flex-col gap-2 sm:col-span-2">
+            <label className={FORM_LABEL_CLASS}>Histórico</label>
             <InputText
               value={form.historico}
               onChange={(e) => setForm((x) => ({ ...x, historico: e.target.value }))}
-              className="mt-1 w-full"
+              className={FORM_INPUT_CLASS}
+              placeholder="Descrição do lançamento"
+              disabled={saving}
             />
-          </label>
-          <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">
-            Conta de despesa
+          </div>
+
+          <div className="flex flex-col gap-2 sm:col-span-2">
+            <label className={FORM_LABEL_CLASS}>Conta de despesa</label>
             <Dropdown
               value={form.contaDespesaId}
               options={despesas.map((d) => ({
@@ -304,59 +430,79 @@ export function ContasPagarList() {
                 value: d.id,
               }))}
               onChange={(e) => setForm((x) => ({ ...x, contaDespesaId: e.value }))}
-              className="mt-1 w-full"
+              className="w-full"
               filter
+              disabled={saving}
+              pt={DROPDOWN_PT}
             />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">
-              Emissão
-              <InputText
-                type="date"
-                value={form.emissao}
-                onChange={(e) => setForm((x) => ({ ...x, emissao: e.target.value }))}
-                className="mt-1 w-full"
-              />
-            </label>
-            <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">
-              Competência
-              <InputText
-                type="date"
-                value={form.competencia}
-                onChange={(e) => setForm((x) => ({ ...x, competencia: e.target.value }))}
-                className="mt-1 w-full"
-              />
-            </label>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">
-              Vencimento
-              <InputText
-                type="date"
-                value={form.vencimento}
-                onChange={(e) => setForm((x) => ({ ...x, vencimento: e.target.value }))}
-                className="mt-1 w-full"
-              />
-            </label>
-            <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">
-              Valor
-              <InputText
-                value={form.valorTotal}
-                onChange={(e) => setForm((x) => ({ ...x, valorTotal: e.target.value }))}
-                className="mt-1 w-full"
-              />
-            </label>
+
+          <div className="relative z-20 flex flex-col gap-2">
+            <label className={FORM_LABEL_CLASS}>Emissão</label>
+            <DashboardCalendar
+              value={parseIsoDate(form.emissao)}
+              onChange={(e) => {
+                const d = e.value as Date | null;
+                if (d) setForm((x) => ({ ...x, emissao: toIsoDate(d) }));
+              }}
+              placeholder="00/00/0000"
+              mask="99/99/9999"
+              appendTo="self"
+              panelClassName="z-[2000]"
+              className="w-full"
+              inputClassName={DASHBOARD_CALENDAR_INPUT_CLASS}
+              disabled={saving}
+            />
           </div>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void save()}
-            className="mt-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold uppercase tracking-widest text-white disabled:opacity-50"
-          >
-            {saving ? "Salvando…" : "Criar"}
-          </button>
+
+          <div className="relative z-20 flex flex-col gap-2">
+            <label className={FORM_LABEL_CLASS}>Competência</label>
+            <DashboardCalendar
+              value={parseIsoDate(form.competencia)}
+              onChange={(e) => {
+                const d = e.value as Date | null;
+                if (d) setForm((x) => ({ ...x, competencia: toIsoDate(d) }));
+              }}
+              placeholder="00/00/0000"
+              mask="99/99/9999"
+              appendTo="self"
+              panelClassName="z-[2000]"
+              className="w-full"
+              inputClassName={DASHBOARD_CALENDAR_INPUT_CLASS}
+              disabled={saving}
+            />
+          </div>
+
+          <div className="relative z-10 flex flex-col gap-2">
+            <label className={FORM_LABEL_CLASS}>Vencimento</label>
+            <DashboardCalendar
+              value={parseIsoDate(form.vencimento)}
+              onChange={(e) => {
+                const d = e.value as Date | null;
+                if (d) setForm((x) => ({ ...x, vencimento: toIsoDate(d) }));
+              }}
+              placeholder="00/00/0000"
+              mask="99/99/9999"
+              appendTo="self"
+              panelClassName="z-[2000]"
+              className="w-full"
+              inputClassName={DASHBOARD_CALENDAR_INPUT_CLASS}
+              disabled={saving}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label className={FORM_LABEL_CLASS}>Valor</label>
+            <InputText
+              value={form.valorTotal}
+              onChange={(e) => setForm((x) => ({ ...x, valorTotal: e.target.value }))}
+              className={FORM_INPUT_CLASS}
+              placeholder="0,00"
+              disabled={saving}
+            />
+          </div>
         </div>
-      </Dialog>
+      </DashboardDialog>
 
       <ContaPagarLancamentoManualDialog
         visible={manualOpen}
