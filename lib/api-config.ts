@@ -31,6 +31,8 @@ const API_PATHS = {
   finDashboard: "/api/fin/dashboard",
   finFluxoReceita: "/api/fin/fluxo-receita",
   finPlanoContas: "/api/fin/plano-contas",
+  finFornecedores: "/api/fin/fornecedores",
+  finContasPagar: "/api/fin/contas-pagar",
   finConciliacao: "/api/fin/conciliacao",
   finUnicredWebhookConciliacao: "/api/fin/unicred-webhooks/conciliacao",
   finIndicesIpca: "/api/fin/indices/ipca",
@@ -1620,6 +1622,7 @@ export function getFinLancamentosListUrl(
     contrato?: string;
     conta?: string;
     tituloId?: string;
+    contaPagarId?: string;
     competenciaDe?: string;
     competenciaAte?: string;
     imovelId?: number;
@@ -1637,6 +1640,7 @@ export function getFinLancamentosListUrl(
   if (opts?.conta?.trim()) params.set("conta", opts.conta.trim());
   if (opts?.imovelId != null) params.set("imovelId", String(opts.imovelId));
   if (opts?.tituloId) params.set("tituloId", opts.tituloId);
+  if (opts?.contaPagarId) params.set("contaPagarId", opts.contaPagarId);
   if (opts?.competenciaDe) params.set("competenciaDe", opts.competenciaDe);
   if (opts?.competenciaAte) params.set("competenciaAte", opts.competenciaAte);
   if (opts?.q?.trim()) params.set("q", opts.q.trim());
@@ -1647,6 +1651,93 @@ export function getFinLancamentoByIdUrl(id: string): string {
   const base = getFinLancamentosUrl();
   if (!base) return "";
   return `${base}/${id}`;
+}
+
+export function getFinLancamentoEstornarUrl(id: string): string {
+  const base = getFinLancamentoByIdUrl(id);
+  return base ? `${base}/estornar` : "";
+}
+
+export function getFinFornecedoresUrl(): string {
+  return withBase(getApiBaseUrl(), API_PATHS.finFornecedores);
+}
+
+export function getFinFornecedoresListUrl(
+  page = 0,
+  size = 20,
+  opts?: { q?: string; apenasAtivos?: boolean },
+): string {
+  const base = getFinFornecedoresUrl();
+  if (!base) return "";
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+    sort: "nome,asc",
+  });
+  if (opts?.q?.trim()) params.set("q", opts.q.trim());
+  if (opts?.apenasAtivos) params.set("apenasAtivos", "true");
+  return `${base}?${params.toString()}`;
+}
+
+export function getFinFornecedoresAtivosUrl(): string {
+  const base = getFinFornecedoresUrl();
+  return base ? `${base}/ativos` : "";
+}
+
+export function getFinFornecedorByIdUrl(id: string): string {
+  const base = getFinFornecedoresUrl();
+  return base ? `${base}/${id}` : "";
+}
+
+export function getFinContasPagarUrl(): string {
+  return withBase(getApiBaseUrl(), API_PATHS.finContasPagar);
+}
+
+export function getFinContasPagarListUrl(
+  page = 0,
+  size = 20,
+  opts?: { status?: string; fornecedorId?: string; q?: string },
+): string {
+  const base = getFinContasPagarUrl();
+  if (!base) return "";
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+    sort: "competencia,desc",
+  });
+  if (opts?.status) params.set("status", opts.status);
+  if (opts?.fornecedorId) params.set("fornecedorId", opts.fornecedorId);
+  if (opts?.q?.trim()) params.set("q", opts.q.trim());
+  return `${base}?${params.toString()}`;
+}
+
+export function getFinContaPagarByIdUrl(id: string): string {
+  const base = getFinContasPagarUrl();
+  return base ? `${base}/${id}` : "";
+}
+
+export function getFinContaPagarCancelarUrl(id: string): string {
+  const base = getFinContaPagarByIdUrl(id);
+  return base ? `${base}/cancelar` : "";
+}
+
+export function getFinContaPagarBaixaUrl(parcelaId: string): string {
+  const base = getFinContasPagarUrl();
+  return base ? `${base}/parcelas/${parcelaId}/baixas` : "";
+}
+
+export function getFinPlanoContasUrl(): string {
+  return withBase(getApiBaseUrl(), API_PATHS.finPlanoContas);
+}
+
+export function getFinPlanoContasDespesasAnaliticasUrl(): string {
+  const base = getFinPlanoContasUrl();
+  return base ? `${base}/despesas-analiticas` : "";
+}
+
+export function getFinPlanoContaAtivoUrl(id: string): string {
+  const base = getFinPlanoContasUrl();
+  return base ? `${base}/${id}/ativo` : "";
 }
 
 export function getFinPorImovelUrl(): string {
@@ -1939,6 +2030,11 @@ export function getFinPlanoContasSaldosUrl(opts?: {
   if (opts?.apenasComMovimento) params.set("apenasComMovimento", "true");
   const qs = params.toString();
   return qs ? `${base}/saldos?${qs}` : `${base}/saldos`;
+}
+
+/** Alias estável para criação de subconta (POST /api/fin/plano-contas). */
+export function getFinPlanoContasCreateUrl(): string {
+  return getFinPlanoContasUrl();
 }
 
 export function getFinConciliacaoUrl(): string {

@@ -21,8 +21,22 @@ import {
   getFinReajusteSimularUrl,
   getFinReajustesUrl,
   getFinLancamentoByIdUrl,
+  getFinLancamentoEstornarUrl,
   getFinLancamentosListUrl,
+  getFinLancamentosUrl,
   getFinPlanoContasSaldosUrl,
+  getFinPlanoContasUrl,
+  getFinPlanoContasDespesasAnaliticasUrl,
+  getFinPlanoContaAtivoUrl,
+  getFinFornecedoresListUrl,
+  getFinFornecedoresAtivosUrl,
+  getFinFornecedorByIdUrl,
+  getFinFornecedoresUrl,
+  getFinContasPagarListUrl,
+  getFinContaPagarByIdUrl,
+  getFinContasPagarUrl,
+  getFinContaPagarCancelarUrl,
+  getFinContaPagarBaixaUrl,
   getFinConciliacaoExtratoUrl,
   getFinConciliacaoFecharUrl,
   getFinConciliacaoMatchingUrl,
@@ -843,10 +857,132 @@ export interface PlanoContaSaldo {
   codigo: string;
   nome: string;
   natureza: PlanoContaNatureza | string;
+  contaPaiId?: string | null;
+  analitica?: boolean;
   totalDebito: number;
   totalCredito: number;
   saldo: number;
   quantidadeLancamentos: number;
+}
+
+export interface PlanoConta {
+  id: string;
+  codigo: string;
+  nome: string;
+  natureza: PlanoContaNatureza | string;
+  contaPaiId?: string | null;
+  codigoPai?: string | null;
+  analitica: boolean;
+  ativo: boolean;
+}
+
+export interface PlanoContaCreatePayload {
+  codigo: string;
+  nome: string;
+  contaPaiId: string;
+  analitica?: boolean;
+}
+
+export interface Fornecedor {
+  id: string;
+  nome: string;
+  documento?: string | null;
+  email?: string | null;
+  telefone?: string | null;
+  ativo: boolean;
+  cadastroEm: string;
+  alteracaoEm: string;
+}
+
+export interface FornecedorPayload {
+  nome: string;
+  documento?: string | null;
+  email?: string | null;
+  telefone?: string | null;
+  ativo?: boolean;
+}
+
+export interface ContaPagarBaixa {
+  id: string;
+  dataPagamento: string;
+  valorPago: number;
+  valorJuros: number;
+  valorMulta: number;
+  valorDesconto: number;
+  contaBancoId: string;
+  contaBancoCodigo?: string | null;
+  lancamentoId?: string | null;
+  cadastroEm: string;
+}
+
+export interface ContaPagarParcela {
+  id: string;
+  numeroParcela: number;
+  vencimento: string;
+  valorNominal: number;
+  valorPago: number;
+  saldo: number;
+  status: string;
+  baixas: ContaPagarBaixa[];
+}
+
+export interface ContaPagar {
+  id: string;
+  fornecedorId: string;
+  fornecedorNome?: string | null;
+  numeroDocumento?: string | null;
+  historico: string;
+  emissao: string;
+  competencia: string;
+  valorTotal: number;
+  valorPago: number;
+  saldo: number;
+  contaDespesaId: string;
+  contaDespesaCodigo?: string | null;
+  contaDespesaNome?: string | null;
+  status: string;
+  cadastroEm: string;
+  parcelas: ContaPagarParcela[];
+}
+
+export interface ContaPagarParcelaPayload {
+  numeroParcela?: number;
+  vencimento: string;
+  valorNominal: number;
+}
+
+export interface ContaPagarPayload {
+  fornecedorId: string;
+  numeroDocumento?: string | null;
+  historico: string;
+  emissao: string;
+  competencia: string;
+  valorTotal: number;
+  contaDespesaId: string;
+  parcelas: ContaPagarParcelaPayload[];
+}
+
+export interface ContaPagarBaixaPayload {
+  dataPagamento: string;
+  valorPago: number;
+  valorJuros?: number;
+  valorMulta?: number;
+  valorDesconto?: number;
+  contaBancoId?: string;
+}
+
+export interface LancamentoManualLinhaPayload {
+  contaId: string;
+  debito?: number;
+  credito?: number;
+}
+
+export interface LancamentoManualPayload {
+  competencia: string;
+  historico: string;
+  contaPagarId?: string | null;
+  fornecedorId?: string | null;
+  linhas: LancamentoManualLinhaPayload[];
 }
 
 export interface PlanoContaSaldosFilters {
@@ -868,6 +1004,8 @@ export interface LancamentoLinha {
 export interface LancamentoContabil {
   id: string;
   tituloId?: string | null;
+  contaPagarId?: string | null;
+  origem?: string | null;
   contratoId?: number | null;
   numeroContrato?: string | null;
   numeroParcela?: number | null;
@@ -885,6 +1023,7 @@ export interface LancamentosListFilters {
   conta?: string;
   imovelId?: number;
   tituloId?: string;
+  contaPagarId?: string;
   competenciaDe?: string;
   competenciaAte?: string;
   q?: string;
@@ -1769,6 +1908,135 @@ export const finService = {
 
   async getLancamento(id: string): Promise<LancamentoContabil> {
     const res = await apiFetch(getFinLancamentoByIdUrl(id));
+    return parseJson(res);
+  },
+
+  async criarLancamentoManual(payload: LancamentoManualPayload): Promise<LancamentoContabil> {
+    const res = await apiFetch(getFinLancamentosUrl(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return parseJson(res);
+  },
+
+  async estornarLancamento(id: string): Promise<LancamentoContabil> {
+    const res = await apiFetch(getFinLancamentoEstornarUrl(id), { method: "POST" });
+    return parseJson(res);
+  },
+
+  async listFornecedores(
+    page = 0,
+    size = 20,
+    opts?: { q?: string; apenasAtivos?: boolean },
+    options?: FinFetchOptions,
+  ): Promise<SpringPage<Fornecedor>> {
+    const res = await apiFetch(getFinFornecedoresListUrl(page, size, opts), {
+      skipLoading: options?.skipLoading,
+    });
+    return parseJson(res);
+  },
+
+  async listFornecedoresAtivos(options?: FinFetchOptions): Promise<Fornecedor[]> {
+    const res = await apiFetch(getFinFornecedoresAtivosUrl(), {
+      skipLoading: options?.skipLoading,
+    });
+    return parseJson(res);
+  },
+
+  async createFornecedor(payload: FornecedorPayload): Promise<Fornecedor> {
+    const res = await apiFetch(getFinFornecedoresUrl(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return parseJson(res);
+  },
+
+  async updateFornecedor(id: string, payload: FornecedorPayload): Promise<Fornecedor> {
+    const res = await apiFetch(getFinFornecedorByIdUrl(id), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return parseJson(res);
+  },
+
+  async listContasPagar(
+    page = 0,
+    size = 20,
+    opts?: { status?: string; fornecedorId?: string; q?: string },
+    options?: FinFetchOptions,
+  ): Promise<SpringPage<ContaPagar>> {
+    const res = await apiFetch(getFinContasPagarListUrl(page, size, opts), {
+      skipLoading: options?.skipLoading,
+    });
+    return parseJson(res);
+  },
+
+  async getContaPagar(id: string): Promise<ContaPagar> {
+    const res = await apiFetch(getFinContaPagarByIdUrl(id));
+    return parseJson(res);
+  },
+
+  async createContaPagar(payload: ContaPagarPayload): Promise<ContaPagar> {
+    const res = await apiFetch(getFinContasPagarUrl(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return parseJson(res);
+  },
+
+  async cancelarContaPagar(id: string): Promise<ContaPagar> {
+    const res = await apiFetch(getFinContaPagarCancelarUrl(id), { method: "POST" });
+    return parseJson(res);
+  },
+
+  async baixarParcelaContaPagar(
+    parcelaId: string,
+    payload: ContaPagarBaixaPayload,
+  ): Promise<ContaPagar> {
+    const res = await apiFetch(getFinContaPagarBaixaUrl(parcelaId), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return parseJson(res);
+  },
+
+  async listPlanoContas(
+    apenasAtivos = true,
+    options?: FinFetchOptions,
+  ): Promise<PlanoConta[]> {
+    const base = getFinPlanoContasUrl();
+    const url = `${base}?apenasAtivos=${apenasAtivos ? "true" : "false"}`;
+    const res = await apiFetch(url, { skipLoading: options?.skipLoading });
+    return parseJson(res);
+  },
+
+  async listDespesasAnaliticas(options?: FinFetchOptions): Promise<PlanoConta[]> {
+    const res = await apiFetch(getFinPlanoContasDespesasAnaliticasUrl(), {
+      skipLoading: options?.skipLoading,
+    });
+    return parseJson(res);
+  },
+
+  async createSubconta(payload: PlanoContaCreatePayload): Promise<PlanoConta> {
+    const res = await apiFetch(getFinPlanoContasUrl(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return parseJson(res);
+  },
+
+  async atualizarPlanoContaAtivo(id: string, ativo: boolean): Promise<PlanoConta> {
+    const res = await apiFetch(getFinPlanoContaAtivoUrl(id), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ativo }),
+    });
     return parseJson(res);
   },
 

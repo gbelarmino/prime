@@ -5,8 +5,10 @@ import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
 import { InputText } from "primereact/inputtext";
 import { Checkbox } from "primereact/checkbox";
+import { Dialog } from "primereact/dialog";
+import { Dropdown } from "primereact/dropdown";
 import { toast } from "sonner";
-import { RefreshCw, Search } from "lucide-react";
+import { Plus, RefreshCw, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DASHBOARD_DATATABLE_CLASS,
@@ -17,7 +19,12 @@ import {
   dashboardCellText,
   dashboardDataTablePt,
 } from "@/lib/dashboard-datatable";
-import { finService, type PlanoContaNatureza, type PlanoContaSaldo } from "@/lib/fin-service";
+import {
+  finService,
+  type PlanoConta,
+  type PlanoContaNatureza,
+  type PlanoContaSaldo,
+} from "@/lib/fin-service";
 
 const NATUREZA_TONES: Record<string, string> = {
   ATIVO: "border-blue-500/25 bg-blue-500/15 text-blue-300",
@@ -114,10 +121,17 @@ function PlanoContaSaldoTable({
       >
         <Column
           header="Código"
-          body={(row: PlanoContaSaldo) => dashboardCellMono(row.codigo)}
+          body={(row: PlanoContaSaldo) =>
+            dashboardCellMono(row.contaPaiId ? `  ${row.codigo}` : row.codigo)
+          }
           style={{ width: "12%" }}
         />
-        <Column header="Conta" body={(row: PlanoContaSaldo) => dashboardCellText(row.nome)} />
+        <Column
+          header="Conta"
+          body={(row: PlanoContaSaldo) =>
+            dashboardCellText(row.contaPaiId ? `↳ ${row.nome}` : row.nome)
+          }
+        />
         <Column header="Débitos" body={moneyBody("totalDebito")} style={{ width: "13%" }} />
         <Column header="Créditos" body={moneyBody("totalCredito")} style={{ width: "13%" }} />
         <Column header="Saldo" body={saldoBody} style={{ width: "13%" }} />
@@ -142,6 +156,10 @@ export function PlanoContasSaldosList() {
   const [competenciaDe, setCompetenciaDe] = useState("");
   const [competenciaAte, setCompetenciaAte] = useState("");
   const [apenasComMovimento, setApenasComMovimento] = useState(true);
+  const [subOpen, setSubOpen] = useState(false);
+  const [pais, setPais] = useState<PlanoConta[]>([]);
+  const [subForm, setSubForm] = useState({ contaPaiId: "", codigo: "", nome: "" });
+  const [savingSub, setSavingSub] = useState(false);
 
   const load = useCallback(async (background = false) => {
     const skipLoading = background || hasLoadedRef.current;
@@ -204,7 +222,7 @@ export function PlanoContasSaldosList() {
         natureza,
         titulo: meta?.titulo ?? natureza,
         hint: meta?.hint ?? "",
-        contas: [...contas].sort((a, b) => a.codigo.localeCompare(b.codigo)),
+        contas: [...contas].sort((a, b) => a.codigo.localeCompare(b.codigo, undefined, { numeric: true })),
         totalDebito,
         totalCredito,
         totalSaldo,
@@ -265,15 +283,38 @@ export function PlanoContasSaldosList() {
             <span className="font-bold text-white">{totais.contas}</span> contas em{" "}
             <span className="font-bold text-white">{grupos.length}</span> naturezas
           </p>
-          <button
-            type="button"
-            onClick={() => void load(true)}
-            disabled={refreshing}
-            className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white/70 transition-all hover:bg-white/10 disabled:pointer-events-none disabled:opacity-50 md:self-auto"
-          >
-            <RefreshCw size={14} className={cn("shrink-0", refreshing && "animate-spin")} />
-            Atualizar
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const todas = await finService.listPlanoContas(true, { skipLoading: true });
+                  setPais(todas);
+                  setSubForm({
+                    contaPaiId: todas.find((c) => c.codigo === "4.2")?.id ?? todas[0]?.id ?? "",
+                    codigo: "",
+                    nome: "",
+                  });
+                  setSubOpen(true);
+                } catch (e) {
+                  toast.error(e instanceof Error ? e.message : "Erro ao abrir subconta.");
+                }
+              }}
+              className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white/70 transition-all hover:bg-white/10 md:self-auto"
+            >
+              <Plus size={14} />
+              Nova subconta
+            </button>
+            <button
+              type="button"
+              onClick={() => void load(true)}
+              disabled={refreshing}
+              className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white/70 transition-all hover:bg-white/10 disabled:pointer-events-none disabled:opacity-50 md:self-auto"
+            >
+              <RefreshCw size={14} className={cn("shrink-0", refreshing && "animate-spin")} />
+              Atualizar
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-end gap-3">
@@ -414,6 +455,78 @@ export function PlanoContasSaldosList() {
           ))}
         </div>
       )}
+
+      <Dialog
+        header="Nova subconta"
+        visible={subOpen}
+        onHide={() => setSubOpen(false)}
+        style={{ width: "28rem" }}
+        modal
+        dismissableMask
+      >
+        <div className="flex flex-col gap-3 pt-2">
+          <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">
+            Conta pai
+            <Dropdown
+              value={subForm.contaPaiId}
+              options={pais.map((p) => ({
+                label: `${p.codigo} — ${p.nome}`,
+                value: p.id,
+              }))}
+              onChange={(e) => setSubForm((f) => ({ ...f, contaPaiId: e.value }))}
+              className="mt-1 w-full"
+              filter
+            />
+          </label>
+          <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">
+            Código
+            <InputText
+              value={subForm.codigo}
+              onChange={(e) => setSubForm((f) => ({ ...f, codigo: e.target.value }))}
+              className="mt-1 w-full"
+              placeholder="Ex.: 4.2.02"
+            />
+          </label>
+          <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">
+            Nome
+            <InputText
+              value={subForm.nome}
+              onChange={(e) => setSubForm((f) => ({ ...f, nome: e.target.value }))}
+              className="mt-1 w-full"
+              placeholder="Ex.: Energia"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={savingSub}
+            onClick={async () => {
+              if (!subForm.contaPaiId || !subForm.codigo.trim() || !subForm.nome.trim()) {
+                toast.error("Informe pai, código e nome.");
+                return;
+              }
+              setSavingSub(true);
+              try {
+                await finService.createSubconta({
+                  contaPaiId: subForm.contaPaiId,
+                  codigo: subForm.codigo.trim(),
+                  nome: subForm.nome.trim(),
+                  analitica: true,
+                });
+                toast.success("Subconta criada.");
+                setSubOpen(false);
+                await load(true);
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : "Erro ao criar subconta.");
+              } finally {
+                setSavingSub(false);
+              }
+            }}
+            className="mt-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold uppercase tracking-widest text-white disabled:opacity-50"
+          >
+            {savingSub ? "Salvando…" : "Criar"}
+          </button>
+        </div>
+      </Dialog>
     </div>
   );
 }

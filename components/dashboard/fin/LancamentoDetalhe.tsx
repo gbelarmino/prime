@@ -139,6 +139,18 @@ export function LancamentoDetalhe({ lancamentoId }: { lancamentoId: string }) {
               </dd>
             </div>
             <div>
+              <dt className={LABEL_CLASS}>Origem</dt>
+              <dd className={VALUE_CLASS}>
+                {lancamento.origem === "TITULO"
+                  ? "Título a receber"
+                  : lancamento.origem === "CONTA_PAGAR"
+                    ? "Conta a pagar (automático)"
+                    : lancamento.origem === "MANUAL"
+                      ? "Lançamento manual"
+                      : lancamento.origem || "—"}
+              </dd>
+            </div>
+            <div>
               <dt className={LABEL_CLASS}>Total débito</dt>
               <dd className={VALUE_CLASS}>{formatMoney(lancamento.totalDebito)}</dd>
             </div>
@@ -155,6 +167,19 @@ export function LancamentoDetalhe({ lancamentoId }: { lancamentoId: string }) {
                     className="text-sm font-medium text-blue-400 no-underline hover:text-blue-300"
                   >
                     Ver título
+                  </Link>
+                </dd>
+              </div>
+            )}
+            {lancamento.contaPagarId && (
+              <div className="sm:col-span-2">
+                <dt className={LABEL_CLASS}>Conta a pagar</dt>
+                <dd>
+                  <Link
+                    href={`/dashboard/financeiro/contas-pagar/detalhe?id=${lancamento.contaPagarId}`}
+                    className="text-sm font-medium text-blue-400 no-underline hover:text-blue-300"
+                  >
+                    Ver conta a pagar
                   </Link>
                 </dd>
               </div>
