@@ -316,15 +316,19 @@ export function ExtratoCategorizacaoWorkspace() {
               <Column
                 header="Histórico"
                 body={(r: ExtratoCategLinha) => (
-                  <div className="flex flex-col gap-0.5">
-                    {dashboardCellText(r.historico)}
+                  <div className="flex min-w-0 flex-col gap-0.5 py-0.5">
+                    <span className="whitespace-normal break-words text-sm leading-snug text-white/85">
+                      {r.historico?.trim() || "—"}
+                    </span>
                     {r.sugestaoAuto ? (
                       <span className="text-[10px] uppercase tracking-widest text-sky-400/70">
                         auto
                       </span>
                     ) : null}
                     {r.motivoIgnorar ? (
-                      <span className="text-[10px] text-white/35">{r.motivoIgnorar}</span>
+                      <span className="whitespace-normal break-words text-[10px] text-white/35">
+                        {r.motivoIgnorar}
+                      </span>
                     ) : null}
                   </div>
                 )}
