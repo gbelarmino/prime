@@ -34,6 +34,7 @@ const API_PATHS = {
   finFornecedores: "/api/fin/fornecedores",
   finContasPagar: "/api/fin/contas-pagar",
   finExtratoCategorizacao: "/api/fin/extrato-categorizacao",
+  iptu: "/api/iptu",
   finConciliacao: "/api/fin/conciliacao",
   finUnicredWebhookConciliacao: "/api/fin/unicred-webhooks/conciliacao",
   finIndicesIpca: "/api/fin/indices/ipca",
@@ -2359,4 +2360,77 @@ export function getChamadoMensagensUrl(id: string): string {
 export function getChamadoAnexoUrl(chamadoId: string, anexoId: string): string {
   const base = getChamadoByIdUrl(chamadoId);
   return base ? `${base}/anexos/${anexoId}` : "";
+}
+
+export function getIptuUrl(): string {
+  return withBase(getApiBaseUrl(), API_PATHS.iptu);
+}
+
+export type IptuListFilters = {
+  empreendimento?: string;
+  quadra?: string;
+  status?: "ABERTO" | "PAGO";
+};
+
+export function getIptuListUrl(
+  page = 0,
+  size = 50,
+  filters?: IptuListFilters,
+): string {
+  const base = getIptuUrl();
+  if (!base) return "";
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  params.set("size", String(size));
+  params.set("sort", "quadra,asc");
+  if (filters?.empreendimento?.trim()) {
+    params.set("empreendimento", filters.empreendimento.trim());
+  }
+  if (filters?.quadra?.trim()) {
+    params.set("quadra", filters.quadra.trim());
+  }
+  if (filters?.status) {
+    params.set("status", filters.status);
+  }
+  return `${base}?${params.toString()}`;
+}
+
+export function getIptuImovelUrl(imovelId: number): string {
+  const base = getIptuUrl();
+  return base ? `${base}/imoveis/${imovelId}` : "";
+}
+
+export function getIptuCadastroUrl(imovelId: number): string {
+  const base = getIptuImovelUrl(imovelId);
+  return base ? `${base}/cadastro` : "";
+}
+
+export function getIptuExerciciosUrl(): string {
+  const base = getIptuUrl();
+  return base ? `${base}/exercicios` : "";
+}
+
+export function getIptuExercicioUrl(id: string): string {
+  const base = getIptuExerciciosUrl();
+  return base ? `${base}/${id}` : "";
+}
+
+export function getIptuExercicioPagarUrl(id: string): string {
+  const base = getIptuExercicioUrl(id);
+  return base ? `${base}/pagar` : "";
+}
+
+export function getIptuDocumentosUrl(imovelId: number): string {
+  const base = getIptuImovelUrl(imovelId);
+  return base ? `${base}/documentos` : "";
+}
+
+export function getIptuDocumentoUrl(id: string): string {
+  const base = getIptuUrl();
+  return base ? `${base}/documentos/${id}` : "";
+}
+
+export function getIptuImportarUrl(): string {
+  const base = getIptuUrl();
+  return base ? `${base}/importar` : "";
 }

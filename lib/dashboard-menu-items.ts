@@ -262,6 +262,7 @@ export const DASHBOARD_MENU_ITEMS: (MenuLinkItem | MenuGroupItem)[] = [
       { id: "fin-plano-contas", href: "/dashboard/financeiro/plano-contas", label: "Plano de contas", icon: Scale },
       { id: "fin-fornecedores", href: "/dashboard/financeiro/fornecedores", label: "Fornecedores", icon: Building2 },
       { id: "fin-contas-pagar", href: "/dashboard/financeiro/contas-pagar", label: "Contas a pagar", icon: Wallet },
+      { id: "fin-iptu", href: "/dashboard/financeiro/iptu", label: "IPTU", icon: MapPin },
       {
         id: "fin-extrato-categorizacao",
         href: "/dashboard/financeiro/extrato",

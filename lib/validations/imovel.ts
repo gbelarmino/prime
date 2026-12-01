@@ -23,6 +23,9 @@ export type ImovelApiResponse = {
   area?: number | null;
   /** Contrato assinado vinculado, quando situação = vendido (3). */
   contratoId?: number | null;
+  inscricaoIptu?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export const IMOVEL_SITUACAO_VENDIDO = 3;
