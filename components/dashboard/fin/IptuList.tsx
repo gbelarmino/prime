@@ -32,10 +32,12 @@ const DROPDOWN_PT = {
   item: { className: "text-white/90" },
 };
 
-const STATUS_OPTIONS = [
-  { label: "Todos", value: null },
-  { label: "Com débitos em aberto", value: "ABERTO" as const },
-  { label: "Sem débitos em aberto", value: "PAGO" as const },
+type StatusFiltro = "ABERTO" | "PAGO" | "";
+
+const STATUS_OPTIONS: { label: string; value: StatusFiltro }[] = [
+  { label: "Todos", value: "" },
+  { label: "Com débitos em aberto", value: "ABERTO" },
+  { label: "Sem débitos em aberto", value: "PAGO" },
 ];
 
 function formatMoney(v: number | null | undefined): string {
@@ -57,7 +59,7 @@ export function IptuList() {
   const [empreendimentos, setEmpreendimentos] = useState<string[]>([]);
   const [empreendimento, setEmpreendimento] = useState<string | null>(null);
   const [quadra, setQuadra] = useState("");
-  const [status, setStatus] = useState<"ABERTO" | "PAGO" | null>(null);
+  const [status, setStatus] = useState<StatusFiltro>("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [importOpen, setImportOpen] = useState(false);
 
@@ -72,7 +74,7 @@ export function IptuList() {
           {
             empreendimento: empreendimento ?? undefined,
             quadra: quadra.trim() || undefined,
-            status: status ?? undefined,
+            status: status === "ABERTO" || status === "PAGO" ? status : undefined,
           },
           { skipLoading },
         );
@@ -133,9 +135,12 @@ export function IptuList() {
           <Dropdown
             value={status}
             options={STATUS_OPTIONS}
+            optionLabel="label"
+            optionValue="value"
             onChange={(e) => {
               setPage(0);
-              setStatus(e.value);
+              const next = e.value;
+              setStatus(next === "ABERTO" || next === "PAGO" ? next : "");
             }}
             className="min-w-[200px]"
             pt={DROPDOWN_PT}

@@ -2389,7 +2389,7 @@ export function getIptuListUrl(
   if (filters?.quadra?.trim()) {
     params.set("quadra", filters.quadra.trim());
   }
-  if (filters?.status) {
+  if (filters?.status === "ABERTO" || filters?.status === "PAGO") {
     params.set("status", filters.status);
   }
   return `${base}?${params.toString()}`;
