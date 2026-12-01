@@ -229,6 +229,11 @@ export function canAccessChamados(): boolean {
   return checkPermission(ACTION_KEYS.chamadosAccess);
 }
 
+/** Sincronizar índices IPCA/IGP-M (default: só ADMIN). */
+export function canSyncIndices(): boolean {
+  return checkPermission(ACTION_KEYS.indicesSync);
+}
+
 function isWhatsAppConexaoPath(pathname: string): boolean {
   return pathname === WHATSAPP_CONEXAO_PATH || pathname.startsWith(`${WHATSAPP_CONEXAO_PATH}/`);
 }

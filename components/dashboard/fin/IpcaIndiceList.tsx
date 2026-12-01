@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { CalendarDays, CloudDownload, Clock, Hash, Percent, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { finService, type IndiceEconomicoMensal } from "@/lib/fin-service";
-import { isAdmin } from "@/lib/auth-storage";
+import { canSyncIndices } from "@/lib/auth-storage";
 import { isApiConfigured } from "@/lib/api-config";
 import { formatBusinessDateTimeWithSeconds } from "@/lib/format-datetime";
 
@@ -102,7 +102,7 @@ export function IpcaIndiceList() {
   const [syncing, setSyncing] = useState(false);
   const [meses, setMeses] = useState<number>(0);
   const hasLoadedRef = useRef(false);
-  const admin = isAdmin();
+  const admin = canSyncIndices();
 
   const rowsOrdenados = useMemo(
     () => [...rows].sort((a, b) => b.anoMes - a.anoMes),
