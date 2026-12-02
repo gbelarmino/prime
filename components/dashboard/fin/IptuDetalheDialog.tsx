@@ -62,7 +62,8 @@ function loteLabel(d: IptuDetalhe | null): string {
   if (!d) return "IPTU";
   const q = d.quadra ?? "—";
   const l = d.lote != null ? String(d.lote).padStart(2, "0") : "—";
-  return `${d.empreendimento} · ${q}/${l}`;
+  const base = `${d.empreendimento} · ${q}/${l}`;
+  return d.clienteNome ? `${base} · ${d.clienteNome}` : base;
 }
 
 type Props = {

@@ -21,6 +21,7 @@ export type IptuListItem = {
   empreendimento: string;
   quadra: string | null;
   lote: number | null;
+  clienteNome: string | null;
   inscricaoIptu: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -57,6 +58,7 @@ export type IptuDetalhe = {
   empreendimento: string;
   quadra: string | null;
   lote: number | null;
+  clienteNome: string | null;
   inscricaoIptu: string | null;
   latitude: number | null;
   longitude: number | null;

@@ -59,6 +59,7 @@ export function IptuList() {
   const [empreendimentos, setEmpreendimentos] = useState<string[]>([]);
   const [empreendimento, setEmpreendimento] = useState<string | null>(null);
   const [quadra, setQuadra] = useState("");
+  const [clienteNome, setClienteNome] = useState("");
   const [status, setStatus] = useState<StatusFiltro>("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -74,6 +75,7 @@ export function IptuList() {
           {
             empreendimento: empreendimento ?? undefined,
             quadra: quadra.trim() || undefined,
+            clienteNome: clienteNome.trim() || undefined,
             status: status === "ABERTO" || status === "PAGO" ? status : undefined,
           },
           { skipLoading },
@@ -87,7 +89,7 @@ export function IptuList() {
         hasLoadedRef.current = true;
       }
     },
-    [page, empreendimento, quadra, status],
+    [page, empreendimento, quadra, clienteNome, status],
   );
 
   useEffect(() => {
@@ -131,6 +133,15 @@ export function IptuList() {
             }}
             placeholder="Quadra"
             className={FILTER_INPUT_CLASS}
+          />
+          <input
+            value={clienteNome}
+            onChange={(e) => {
+              setPage(0);
+              setClienteNome(e.target.value);
+            }}
+            placeholder="Cliente"
+            className={cn(FILTER_INPUT_CLASS, "min-w-[220px]")}
           />
           <Dropdown
             value={status}
@@ -187,6 +198,10 @@ export function IptuList() {
             header="Lote"
             body={(row: IptuListItem) => dashboardCellMono(loteCell(row))}
             style={{ width: "6rem" }}
+          />
+          <Column
+            header="Cliente"
+            body={(row: IptuListItem) => dashboardCellText(row.clienteNome ?? "—")}
           />
           <Column
             header="Inscrição"

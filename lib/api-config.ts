@@ -2369,6 +2369,7 @@ export function getIptuUrl(): string {
 export type IptuListFilters = {
   empreendimento?: string;
   quadra?: string;
+  clienteNome?: string;
   status?: "ABERTO" | "PAGO";
 };
 
@@ -2388,6 +2389,9 @@ export function getIptuListUrl(
   }
   if (filters?.quadra?.trim()) {
     params.set("quadra", filters.quadra.trim());
+  }
+  if (filters?.clienteNome?.trim()) {
+    params.set("clienteNome", filters.clienteNome.trim());
   }
   if (filters?.status === "ABERTO" || filters?.status === "PAGO") {
     params.set("status", filters.status);
